@@ -19,11 +19,27 @@ function appendRunLog(status, detail = '') {
 }
 
 function parseDateOnly(dateString, envName) {
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+
+  if (!match) {
     throw new Error(`${envName} in .env is invalid. Use YYYY-MM-DD format.`);
   }
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    throw new Error(`${envName} in .env is invalid. Use a real calendar date.`);
+  }
+
+  return date;
 }
 
 function extractDayNumber(label) {
@@ -86,8 +102,6 @@ async function main() {
 
     console.log('6. Waiting for location search page...');
     const locationBox = page.getByRole('textbox', { name: /city|zip code/i }).first();
-    await locationBox.waitFor({ state: 'visible', timeout: 15000 });
-    console.log('Current URL after submit:', page.url());
 
     console.log('7. Filling ZIP code...');
     await locationBox.click();
@@ -95,8 +109,8 @@ async function main() {
     await locationBox.fill(process.env.DMV_ZIP);
     await locationBox.press('Enter');
 
-    console.log('8. Waiting for ZIP search results...');
-    await page.waitForTimeout(5000);
+    console.log('8. Waiting briefly for ZIP search results...');
+    await page.waitForTimeout(1000);
 
     console.log('9. Printing location search page text...');
     const bodyText = await page.locator('body').innerText();
@@ -110,16 +124,14 @@ async function main() {
 
     console.log(`11. Looking for "Select Location" inside the ${locationName} card...`);
     const selectLocationButton = locationCard.getByRole('button', { name: /select location/i });
-    await selectLocationButton.waitFor({ state: 'visible', timeout: 10000 });
 
-    const isDisabled = await selectLocationButton.isDisabled();
+    const isDisabled = await selectLocationButton.isDisabled().catch(() => false);
     console.log('Is "Select Location" disabled?', isDisabled);
 
     if (isDisabled) {
-      throw new Error('"Select Location" button is visible but still disabled.');
+    throw new Error('"Select Location" button is visible but still disabled.');
     }
 
-    console.log(`12. Clicking "Select Location" for ${locationName}...`);
     await selectLocationButton.click();
 
     console.log('13. Waiting for calendar page URL or calendar content...');
