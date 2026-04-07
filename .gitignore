@@ -1,0 +1,5 @@
+node_modules/
+.env
+dmv-bot.log
+dmv_bot_run_log.txt
+.DS_Store
