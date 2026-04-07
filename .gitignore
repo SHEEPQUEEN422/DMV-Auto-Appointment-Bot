@@ -2,4 +2,6 @@ node_modules/
 .env
 dmv-bot.log
 dmv_bot_run_log.txt
+.DS_Store.env
+node_modules
 .DS_Store
